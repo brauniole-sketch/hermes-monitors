@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>妖币雷达</title>
+<style>
+  :root {
+    --text: #111827;
+    --muted: #6b7280;
+    --up: #16a34a;
+    --down: #dc2626;
+    --line: #eef0f2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #fff;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 16px 48px;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* 头部 */
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -.01em;
+  }
+  .head-meta {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .head-meta .fail { color: var(--down); font-weight: 600; margin-left: 6px; }
+  .stale {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  [hidden] { display: none !important; }
+
+  /* 区块 */
+  section.block { margin-top: 28px; }
+  .block-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .block-count {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 13px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  /* 表格 */
+  .table-wrap { width: 100%; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+  }
+  col.col-sym { width: 11%; }
+  col.col-score { width: 6%; }
+  col.col-state { width: 7%; }
+  col.col-metric { width: 7%; }
+  col.col-vol { width: 8%; }
+  col.col-flags { width: 12%; }
+  th {
+    text-align: right;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: var(--muted);
+    background: #f9fafb;
+    padding: 8px 8px;
+    white-space: nowrap;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th.col-flags { text-align: left; }
+  td {
+    text-align: right;
+    padding: 10px 8px;
+    border-top: 1px solid var(--line);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+    height: 78px;
+    overflow-wrap: anywhere;
+  }
+
+  .sym {
+    display: block;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sym small {
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .score { font-weight: 600; font-size: 14px; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .dim { color: var(--muted); }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .st-new   { color: #dc2626; background: #fef2f2; }
+  .st-oi    { color: #ea580c; background: #fff7ed; }
+  .st-acc   { color: #ca8a04; background: #fefce8; }
+  .st-up    { color: #16a34a; background: #f0fdf4; }
+  .st-dump  { color: #b91c1c; background: #fef2f2; }
+  .st-mm    { color: #2563eb; background: #eff6ff; }
+  .st-watch { color: #6b7280; background: #f3f4f6; }
+
+  .flags { text-align: left; line-height: 1.6; }
+  .flag {
+    display: inline;
+    margin-right: 3px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #f3f4f6;
+    color: var(--muted);
+    font-size: 10px;
+    white-space: normal;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* 爆仓簇 */
+  .liq-list { border-top: 1px solid var(--line); }
+  .liq-item {
+    padding: 14px 2px;
+    border-bottom: 1px solid var(--line);
+  }
+  .liq-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  .liq-sym { font-weight: 600; font-size: 14px; }
+  .liq-verdict { color: var(--muted); font-size: 13px; }
+  .liq-band { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .liq-note {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 页脚 */
+  footer {
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 桌面：真表格 */
+  @media (min-width: 720px) {
+    td.metrics { display: none; }
+    td.metric { display: table-cell; }
+  }
+
+  /* 窄屏：每行一张卡片，指标两列小格堆叠，禁止横向滚动 */
+  @media (max-width: 719px) {
+    .wrap { padding: 20px 16px 40px; }
+    h1 { font-size: 20px; }
+    .table-wrap { max-width: 100%; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    colgroup { display: none; }
+    tbody tr {
+      border-top: 1px solid var(--line);
+      padding: 12px 0 10px;
+    }
+    td {
+      display: none;
+      height: auto;
+      padding: 0;
+      border: 0;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    td.cell-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    td.cell-head .sym { min-width: 0; }
+    td.cell-score, td.cell-state { display: none; }
+    td.cell-head .pill { display: inline-block; }
+    td.metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+    }
+    td.metrics .m {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      min-width: 0;
+    }
+    td.metrics .m b {
+      font-weight: 400;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    td.metrics .m span { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+    .metric-wide { grid-column: 1 / -1; }
+    td.cell-flags { display: block; margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="head">
+      <h1>妖币雷达</h1>
+      <div class="head-meta" id="headMeta"></div>
+    </div>
+    <div class="stale" id="staleBar" hidden></div>
+  </header>
+
+  <main>
+    <section class="block">
+      <div class="block-head"><h2>异动榜</h2><span class="block-count" id="alertsCount"></span></div>
+      <div id="alerts"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><h2>评分榜 TOP 20</h2><span class="block-count" id="topCount"></span></div>
+      <div id="top20"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><h2>爆仓簇（估算）</h2><span class="block-count" id="liqCount"></span></div>
+      <div id="liq"></div>
+    </section>
+  </main>
+
+  <footer id="footer"></footer>
+</div>
+
+<script>
+/* ============================================================
+ * 妖币雷达（单文件静态页，供 GitHub Pages 使用）
+ *
+ * 数据来源：
+ *   DATA_URL 指向固定地址，由定时任务抓取币安合约公开接口
+ *   fapi.binance.com（OI / 主动买卖比 / 大户多空比 / 资金费率 / K线）
+ *   生成 yaobi.json 后发布到 data-yaobi 分支。
+ *   爆仓簇为 1h K 线 + OI 差量的估算，非真实逐仓数据。
+ *
+ * 刷新逻辑：
+ *   - 首次加载立即 fetch；
+ *   - 之后每 90 秒 setTimeout 重新 fetch（URL 追加 ?t=时间戳 破缓存），
+ *     只重渲染区块，不整页刷新；
+ *   - fetch 失败时保留上一次成功的数据，并在标题旁显示红字“刷新失败”；
+ *   - generated_at 距今超过 15 分钟时，标题下方显示黄色过期提示。
+ * ============================================================ */
+
+const DATA_URL = "https://raw.githubusercontent.com/brauniole-sketch/hermes-monitors/data-yaobi/yaobi.json";
+const REFRESH_MS = 90 * 1000;
+const STALE_MS = 15 * 60 * 1000;
+const DASH = "—";
+
+const STATE_CLASS = {
+  "新仓涌入": "st-new",
+  "OI暴增": "st-oi",
+  "蓄势": "st-acc",
+  "拉升": "st-up",
+  "出货": "st-dump",
+  "做市": "st-mm",
+  "观察": "st-watch",
+};
+
+const METRICS = [
+  { key: "chg_pct_24h", label: "24h", pct: true },
+  { key: "chg_5m", label: "5m", pct: true },
+  { key: "chg_1h", label: "1h", pct: true },
+  { key: "oi_chg_15m", label: "OIΔ15m", pct: true },
+  { key: "taker_buy_ratio", label: "taker", pct: false },
+  { key: "top_ls_ratio", label: "大户多空", pct: false },
+  { key: "volume_z", label: "量比z", pct: false },
+  { key: "funding_rate", label: "费率", pct: false },
+  { key: "quote_volume_24h", label: "24h成交额", pct: false },
+];
+
+let lastData = null;
+let timer = null;
+
+const $ = (id) => document.getElementById(id);
+
+function isNum(v) {
+  return typeof v === "number" && isFinite(v);
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+function signed(v, digits) {
+  const s = Math.abs(v).toFixed(digits);
+  return (v > 0 ? "+" : v < 0 ? "-" : "") + s;
+}
+function toneClass(v) {
+  return v > 0 ? "up" : v < 0 ? "down" : "dim";
+}
+
+/* 指标格式化：返回 { text, cls }；null/缺失一律「—」 */
+function fmtMetric(key, v, pct) {
+  if (!isNum(v)) return { text: DASH, cls: "dim" };
+  switch (key) {
+    case "chg_pct_24h":
+    case "chg_5m":
+    case "chg_1h":
+    case "oi_chg_15m":
+      return { text: signed(v, 2) + "%", cls: toneClass(v) };
+    case "taker_buy_ratio":
+      return { text: v.toFixed(2), cls: "" };
+    case "top_ls_ratio":
+      return { text: v.toFixed(2), cls: "" };
+    case "volume_z":
+      return { text: signed(v, 1), cls: toneClass(v) };
+    case "funding_rate":
+      return { text: signed(v * 100, 4) + "%", cls: toneClass(v) };
+    case "quote_volume_24h":
+      return { text: fmtVolume(v), cls: "" };
+    default:
+      return { text: pct ? signed(v, 2) + "%" : String(v), cls: "" };
+  }
+}
+function fmtVolume(v) {
+  if (!isNum(v)) return DASH;
+  if (Math.abs(v) >= 1e8) return (v / 1e8).toFixed(2) + "亿";
+  if (Math.abs(v) >= 1e4) return (v / 1e4).toFixed(1) + "万";
+  return v.toFixed(0);
+}
+function fmtScore(v) {
+  return isNum(v) ? v.toFixed(1) : DASH;
+}
+function baseSym(s) {
+  return String(s || "").replace(/USDT$/i, "");
+}
+function fmtPrice(v) {
+  if (!isNum(v)) return DASH;
+  if (v === 0) return "0";
+  if (Math.abs(v) >= 1) return v.toFixed(4).replace(/\.?0+$/, "");
+  return v.toPrecision(4).replace(/\.?0+(e.*)?$/, "$1");
+}
+function statusPill(state) {
+  if (state === null || state === undefined || state === "") {
+    return `<span class="pill st-watch">${DASH}</span>`;
+  }
+  const cls = STATE_CLASS[state] || "st-watch";
+  return `<span class="pill ${cls}">${esc(state)}</span>`;
+}
+
+/* 表格渲染：桌面真表格；每列均有独立 td，窄屏用 CSS 折叠为卡片 */
+function renderTable(rows) {
+  if (!rows.length) return '<div class="empty">暂无数据</div>';
+
+  const cols = '<col class="col-sym"><col class="col-score"><col class="col-state">' +
+    METRICS.map((m) => '<col class="col-metric' + (m.key === "quote_volume_24h" ? ' col-vol' : '') + '">').join("") +
+    '<col class="col-flags">';
+  const metricHead = METRICS.map((m) => '<th class="num">' + esc(m.label) + "</th>").join("");
+  const head = "<thead><tr><th>标的</th><th>评分</th><th>状态</th>" + metricHead +
+    '<th class="col-flags">标记</th></tr></thead>';
+
+  const body = rows.map((r) => {
+    const sym = r && r.symbol ? r.symbol : null;
+    const state = r ? r.state : null;
+    const flags = (r && Array.isArray(r.flags)) ? r.flags.filter(Boolean) : [];
+
+    const metricCells = METRICS.map((m) => {
+      const f = fmtMetric(m.key, r ? r[m.key] : null, m.pct);
+      return '<td class="metric num ' + f.cls + '">' + esc(f.text) + "</td>";
+    }).join("");
+
+    const metricCards = METRICS.map((m) => {
+      const f = fmtMetric(m.key, r ? r[m.key] : null, m.pct);
+      const wide = m.key === "quote_volume_24h" ? " metric-wide" : "";
+      return '<div class="m' + wide + '"><b>' + esc(m.label) + '</b><span class="num ' +
+        f.cls + '">' + esc(f.text) + "</span></div>";
+    }).join("");
+
+    const flagHtml = flags.length
+      ? flags.map((f) => '<span class="flag">' + esc(f) + "</span>").join("")
+      : '<span class="dim">' + DASH + "</span>";
+
+    return "<tr>" +
+      '<td class="cell-head">' +
+        '<span class="sym">' + (sym ? esc(sym) : DASH) + "<small>" +
+          (sym ? esc(baseSym(sym)) : "") + "</small></span>" +
+        '<span class="pill ' + (STATE_CLASS[state] || "st-watch") + '">' +
+          (state ? esc(state) : DASH) + "</span>" +
+        '<span class="score num">' + fmtScore(r ? r.score : null) + "</span>" +
+      "</td>" +
+      '<td class="cell-score score num">' + fmtScore(r ? r.score : null) + "</td>" +
+      '<td class="cell-state">' + statusPill(state) + "</td>" +
+      metricCells +
+      '<td class="flags cell-flags">' + flagHtml + "</td>" +
+      '<td class="metrics">' + metricCards + "</td>" +
+    "</tr>";
+  }).join("");
+
+  return '<div class="table-wrap"><table><colgroup>' + cols + "</colgroup>" + head +
+    "<tbody>" + body + "</tbody></table></div>";
+}
+
+/* 爆仓簇：symbol + verdict + 最密集一带价格/距离%，附 taker 匹配小时数 */
+function densestBand(item) {
+  const all = []
+    .concat(Array.isArray(item.long_bands) ? item.long_bands : [])
+    .concat(Array.isArray(item.short_bands) ? item.short_bands : [])
+    .filter((b) => b && isNum(b.price));
+  if (!all.length) return null;
+  return all.reduce((best, b) =>
+    (isNum(b.share) && (!best || !isNum(best.share) || b.share > best.share)) ? b : best, null);
+}
+
+function renderLiq(liq) {
+  const items = liq && Array.isArray(liq.items) ? liq.items.filter(Boolean) : [];
+  $("liqCount").textContent = items.length ? items.length + " 项" : "";
+  if (!items.length) {
+    $("liq").innerHTML = '<div class="empty">暂无数据</div>';
+    return;
+  }
+  $("liq").innerHTML = '<div class="liq-list">' + items.map((it) => {
+    const band = densestBand(it);
+    const bandHtml = band
+      ? '<span class="liq-band">最密集：<b class="num">' + esc(fmtPrice(band.price)) + "</b>（" +
+        (isNum(band.dist_pct) ? signed(band.dist_pct, 1) + "%" : DASH) + "）</span>"
+      : '<span class="liq-band dim">最密集：' + DASH + "</span>";
+    const hasHours = isNum(it.hours_used) && isNum(it.taker_fallback_hours);
+    const used = hasHours ? it.hours_used : DASH;
+    const matched = hasHours ? (it.hours_used - it.taker_fallback_hours) : DASH;
+    return '<div class="liq-item">' +
+      '<div class="liq-top">' +
+        '<span class="liq-sym">' + (it.symbol ? esc(it.symbol) : DASH) + "</span>" +
+        '<span class="liq-verdict">' + (it.verdict ? esc(it.verdict) : DASH) + "</span>" +
+        bandHtml +
+      "</div>" +
+      '<div class="liq-note">taker 匹配 ' + esc(String(matched)) + "/" + esc(String(used)) + " 小时</div>" +
+    "</div>";
+  }).join("") + "</div>";
+}
+
+/* generated_at（如 2026-12-11T23:42:48）按本地时间解析 */
+function parseTime(s) {
+  if (!s) return null;
+  const d = new Date(String(s).replace(" ", "T"));
+  return isNaN(d.getTime()) ? null : d;
+}
+function hhmm(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function fmtDateTime(d) {
+  if (!d) return DASH;
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+    " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+function renderHeader(data, failed) {
+  const rows = Array.isArray(data && data.rows) ? data.rows : [];
+  const alerts = rows.filter((r) => r && r.state && r.state !== "观察");
+  const gen = parseTime(data && (data.generated_at || data.scored_at));
+  const count = isNum(data && data.count) ? data.count : rows.length;
+  const active = isNum(data && data.active) ? data.active : alerts.length;
+
+  $("headMeta").innerHTML =
+    "更新 " + esc(gen ? hhmm(gen) : DASH) + " · " + esc(String(count)) + " 个标的 · " +
+    esc(String(active)) + " 个异动" +
+    (failed ? '<span class="fail">刷新失败</span>' : "");
+
+  const stale = $("staleBar");
+  if (gen && Date.now() - gen.getTime() > STALE_MS) {
+    stale.textContent = "数据可能已过期（最后更新 " + fmtDateTime(gen) + "）";
+    stale.hidden = false;
+  } else {
+    stale.hidden = true;
+  }
+  return gen;
+}
+
+function renderAll(data, failed) {
+  const rows = Array.isArray(data && data.rows) ? data.rows : [];
+  const alerts = rows.filter((r) => r && r.state && r.state !== "观察");
+  const top = rows.slice(0, 20);
+
+  const gen = renderHeader(data, failed);
+
+  $("alertsCount").textContent = alerts.length ? alerts.length + " 个" : "";
+  $("alerts").innerHTML = renderTable(alerts);
+
+  $("topCount").textContent = top.length ? "前 " + top.length + " 个" : "";
+  $("top20").innerHTML = renderTable(top);
+
+  renderLiq(data && data.liq);
+
+  $("footer").innerHTML =
+    '<div>数据源：币安合约公开接口 fapi.binance.com（OI/主动买卖比/大户多空比/资金费率/K线）</div>' +
+    '<div>爆仓簇为 1h K线+OI差量的估算，非真实逐仓数据</div>' +
+    '<div>最后更新 ' + esc(fmtDateTime(gen)) + "</div>";
+}
+
+/* 拉取数据：?t=时间戳 破缓存；完成后 90 秒再拉一次 */
+async function load() {
+  const url = DATA_URL + "?t=" + Date.now();
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!data || typeof data !== "object") throw new Error("bad json");
+    lastData = data;
+    renderAll(data, false);
+  } catch (err) {
+    // 失败时保留上一次成功的数据
+    renderAll(lastData, true);
+  } finally {
+    clearTimeout(timer);
+    timer = setTimeout(load, REFRESH_MS);
+  }
+}
+
+load();
+</script>
+</body>
+</html>

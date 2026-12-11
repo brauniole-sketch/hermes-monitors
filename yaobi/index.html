@@ -21,7 +21,7 @@
     -webkit-font-smoothing: antialiased;
   }
   .wrap {
-    max-width: 1180px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 28px 16px 48px;
   }
@@ -42,11 +42,17 @@
     letter-spacing: -.01em;
   }
   .head-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px;
     font-size: 12px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
-  .head-meta .fail { color: var(--down); font-weight: 600; margin-left: 6px; }
+  .head-meta > span { white-space: nowrap; }
+  .head-meta .sep { color: #d1d5db; }
+  .head-meta .fail { color: var(--down); font-weight: 600; }
   .stale {
     margin-top: 12px;
     padding: 9px 12px;
@@ -83,20 +89,19 @@
     border-top: 1px solid var(--line);
   }
 
-  /* 表格 */
-  .table-wrap { width: 100%; }
+  /* 表格：桌面真表格（≥900px），<900px 走卡片式 */
+  .table-wrap { width: 100%; background: #fff; }
   table {
     width: 100%;
+    max-width: 100%;
+    table-layout: auto;
     border-collapse: collapse;
-    table-layout: fixed;
     font-size: 13px;
   }
-  col.col-sym { width: 11%; }
-  col.col-score { width: 6%; }
-  col.col-state { width: 7%; }
-  col.col-metric { width: 7%; }
-  col.col-vol { width: 8%; }
-  col.col-flags { width: 12%; }
+  thead th {
+    white-space: nowrap;
+    font-size: 11px;
+  }
   th {
     text-align: right;
     font-size: 11px;
@@ -106,8 +111,11 @@
     background: #f9fafb;
     padding: 8px 8px;
     white-space: nowrap;
+    vertical-align: middle;
   }
-  th:first-child, td:first-child { text-align: left; }
+  th.col-sym  { text-align: left; }
+  th.col-score { text-align: right; }
+  th.col-state { text-align: left; }
   th.col-flags { text-align: left; }
   td {
     text-align: right;
@@ -115,16 +123,18 @@
     border-top: 1px solid var(--line);
     vertical-align: middle;
     font-variant-numeric: tabular-nums;
-    height: 78px;
-    overflow-wrap: anywhere;
+    height: 56px;
+    line-height: 1.45;
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
   }
 
   .sym {
     display: block;
     font-weight: 600;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.3;
   }
   .sym small {
     display: block;
@@ -154,18 +164,17 @@
   .st-mm    { color: #2563eb; background: #eff6ff; }
   .st-watch { color: #6b7280; background: #f3f4f6; }
 
-  .flags { text-align: left; line-height: 1.6; }
+  .flags { text-align: left; line-height: 1.6; white-space: normal; }
   .flag {
-    display: inline;
-    margin-right: 3px;
-    padding: 1px 5px;
-    border-radius: 4px;
+    display: inline-block;
+    margin: 1px 3px 1px 0;
+    padding: 2px 8px;
+    border-radius: 999px;
     background: #f3f4f6;
     color: var(--muted);
-    font-size: 10px;
-    white-space: normal;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    font-size: 11px;
+    line-height: 18px;
+    white-space: nowrap;
   }
 
   /* 爆仓簇 */
@@ -201,23 +210,31 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 桌面：真表格 */
-  @media (min-width: 720px) {
-    td.metrics { display: none; }
-    td.metric { display: table-cell; }
+  /* 桌面：真表格（≥900px）；列可收缩到内容宽度，绝不折行 */
+  @media (min-width: 900px) {
+    td.metric, td.cell-flags { display: table-cell; }
+    td.card-head, td.metrics { display: none; }
+    th.col-sym   { min-width: 96px; }
+    th.col-score { min-width: 48px; }
+    th.col-state { min-width: 80px; }
+    th.col-chg24h, th.col-chg5m, th.col-chg1h, th.col-oi15m,
+    th.col-taker, th.col-lsr, th.col-volz { min-width: 64px; }
+    th.col-funding { min-width: 80px; }
+    th.col-qvol    { min-width: 92px; }
+    th.col-flags   { min-width: 72px; }
   }
 
-  /* 窄屏：每行一张卡片，指标两列小格堆叠，禁止横向滚动 */
-  @media (max-width: 719px) {
-    .wrap { padding: 20px 16px 40px; }
+  /* 窄屏（<900px）：每个标的一张卡，指标两列小格，禁止横向滚动 */
+  @media (max-width: 899px) {
+    .wrap { padding: 20px 12px 40px; }
     h1 { font-size: 20px; }
-    .table-wrap { max-width: 100%; }
-    table, tbody, tr, td { display: block; width: 100%; }
-    thead { display: none; }
-    colgroup { display: none; }
+    .table-wrap { max-width: 100%; overflow-x: hidden; }
+    table, tbody, tr, td { display: block; width: 100%; max-width: 100%; }
+    thead, colgroup, col { display: none; }
     tbody tr {
       border-top: 1px solid var(--line);
-      padding: 12px 0 10px;
+      padding: 12px 0 12px;
+      overflow: hidden;
     }
     td {
       display: none;
@@ -225,38 +242,64 @@
       padding: 0;
       border: 0;
       text-align: left;
-      overflow-wrap: anywhere;
+      white-space: nowrap;
     }
-    td.cell-head {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
+    td.card-head {
+      display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
-    td.cell-head .sym { min-width: 0; }
-    td.cell-score, td.cell-state { display: none; }
-    td.cell-head .pill { display: inline-block; }
+    td.card-head .sym {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    td.card-head .score {
+      flex: 0 0 auto;
+      font-size: 14px;
+      color: var(--text);
+    }
+    td.card-head .score b {
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    td.card-head .pill { flex: 0 0 auto; }
+    td.cell-sym, td.cell-score, td.cell-state, td.cell-flags { display: none; }
     td.metrics {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px 14px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px 16px;
     }
     td.metrics .m {
       display: flex;
+      align-items: baseline;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12px;
       min-width: 0;
+      font-size: 12px;
     }
     td.metrics .m b {
       font-weight: 400;
       color: var(--muted);
       white-space: nowrap;
+      flex: 0 0 auto;
     }
-    td.metrics .m span { text-align: right; min-width: 0; overflow-wrap: anywhere; }
-    .metric-wide { grid-column: 1 / -1; }
-    td.cell-flags { display: block; margin-top: 8px; }
+    td.metrics .m-qvol { grid-column: 1 / -1; }
+    td.metrics .m span {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex: 0 0 auto;
+    }
+    @media (max-width: 399px) {
+      td.metrics .m { gap: 6px; }
+      td.metrics .m span { font-size: 12px; }
+    }
+    td.cell-flags { display: block; margin-top: 10px; font-size: 12px; }
   }
 </style>
 </head>
@@ -350,8 +393,29 @@ function esc(s) {
 }
 function signed(v, digits) {
   const s = Math.abs(v).toFixed(digits);
+  if (digits === 0 && Number(s) === 0) return s;
   return (v > 0 ? "+" : v < 0 ? "-" : "") + s;
 }
+/* 百分比：两位小数，正数带 +，零为 0.00% */
+function signedPct(v) {
+  return signed(v, 2) + "%";
+}
+/* 费率（小数）转百分比：最多 4 位小数、去尾零、最少 2 位，正数带 +。
+   -0.0000123 → -0.0012%；0.00005 → +0.0050%；-0.00006438 → -0.6438%；0 → 0.00% */
+function signedRate(v) {
+  const pct = v * 100;
+  const fixed = Math.abs(pct).toFixed(4);
+  const dot = fixed.indexOf(".");
+  const intPart = fixed.slice(0, dot);
+  let frac = fixed.slice(dot + 1, dot + 3);
+  const tail = fixed.slice(dot + 3);
+  if (tail !== "00" || frac === "00") {
+    if (!(tail === "00" && frac === "00")) frac = frac + tail;
+  }
+  const sign = pct > 0 ? "+" : pct < 0 ? "-" : "";
+  return sign + intPart + "." + frac + "%";
+}
+
 function toneClass(v) {
   return v > 0 ? "up" : v < 0 ? "down" : "dim";
 }
@@ -364,7 +428,7 @@ function fmtMetric(key, v, pct) {
     case "chg_5m":
     case "chg_1h":
     case "oi_chg_15m":
-      return { text: signed(v, 2) + "%", cls: toneClass(v) };
+      return { text: signedPct(v), cls: toneClass(v) };
     case "taker_buy_ratio":
       return { text: v.toFixed(2), cls: "" };
     case "top_ls_ratio":
@@ -372,7 +436,7 @@ function fmtMetric(key, v, pct) {
     case "volume_z":
       return { text: signed(v, 1), cls: toneClass(v) };
     case "funding_rate":
-      return { text: signed(v * 100, 4) + "%", cls: toneClass(v) };
+      return { text: signedRate(v), cls: toneClass(v) };
     case "quote_volume_24h":
       return { text: fmtVolume(v), cls: "" };
     default:
@@ -405,46 +469,44 @@ function statusPill(state) {
   return `<span class="pill ${cls}">${esc(state)}</span>`;
 }
 
-/* 表格渲染：桌面真表格；每列均有独立 td，窄屏用 CSS 折叠为卡片 */
+/* 表格渲染：桌面真表格；<900px 由 CSS 折叠为卡片（每标的一张卡） */
 function renderTable(rows) {
   if (!rows.length) return '<div class="empty">暂无数据</div>';
 
-  const cols = '<col class="col-sym"><col class="col-score"><col class="col-state">' +
-    METRICS.map((m) => '<col class="col-metric' + (m.key === "quote_volume_24h" ? ' col-vol' : '') + '">').join("") +
-    '<col class="col-flags">';
-  const metricHead = METRICS.map((m) => '<th class="num">' + esc(m.label) + "</th>").join("");
-  const head = "<thead><tr><th>标的</th><th>评分</th><th>状态</th>" + metricHead +
-    '<th class="col-flags">标记</th></tr></thead>';
+  const metricHead = METRICS.map((m) =>
+    '<th class="num ' + metricColClass(m.key) + '">' + esc(m.label) + "</th>").join("");
+  const head = '<thead><tr><th class="col-sym">标的</th><th class="col-score">评分</th><th class="col-state">状态</th>' +
+    metricHead + '<th class="col-flags">标记</th></tr></thead>';
 
   const body = rows.map((r) => {
-    const sym = r && r.symbol ? r.symbol : null;
+    const sym = (r && r.symbol) ? r.symbol : null;
     const state = r ? r.state : null;
     const flags = (r && Array.isArray(r.flags)) ? r.flags.filter(Boolean) : [];
 
     const metricCells = METRICS.map((m) => {
       const f = fmtMetric(m.key, r ? r[m.key] : null, m.pct);
-      return '<td class="metric num ' + f.cls + '">' + esc(f.text) + "</td>";
+      return '<td class="metric num ' + metricColClass(m.key) + ' ' + f.cls + '">' + esc(f.text) + "</td>";
     }).join("");
 
     const metricCards = METRICS.map((m) => {
       const f = fmtMetric(m.key, r ? r[m.key] : null, m.pct);
-      const wide = m.key === "quote_volume_24h" ? " metric-wide" : "";
-      return '<div class="m' + wide + '"><b>' + esc(m.label) + '</b><span class="num ' +
-        f.cls + '">' + esc(f.text) + "</span></div>";
+      const cls = m.key === "quote_volume_24h" ? "m m-qvol" : "m";
+      return '<div class="' + cls + '"><b>' + esc(m.label) + '</b><span class="num ' + f.cls + '">' +
+        esc(f.text) + "</span></div>";
     }).join("");
 
     const flagHtml = flags.length
       ? flags.map((f) => '<span class="flag">' + esc(f) + "</span>").join("")
       : '<span class="dim">' + DASH + "</span>";
 
-    return "<tr>" +
-      '<td class="cell-head">' +
-        '<span class="sym">' + (sym ? esc(sym) : DASH) + "<small>" +
-          (sym ? esc(baseSym(sym)) : "") + "</small></span>" +
-        '<span class="pill ' + (STATE_CLASS[state] || "st-watch") + '">' +
-          (state ? esc(state) : DASH) + "</span>" +
-        '<span class="score num">' + fmtScore(r ? r.score : null) + "</span>" +
+    return '<tr>' +
+      '<td class="card-head">' +
+        '<span class="sym">' + (sym ? esc(sym) : DASH) + '</span>' +
+        '<span class="score num"><b>评分</b>' + fmtScore(r ? r.score : null) + "</span>" +
+        statusPill(state) +
       "</td>" +
+      '<td class="cell-sym sym">' + (sym ? esc(sym) : DASH) +
+        (sym ? '<small>' + esc(baseSym(sym)) + "</small>" : "") + "</td>" +
       '<td class="cell-score score num">' + fmtScore(r ? r.score : null) + "</td>" +
       '<td class="cell-state">' + statusPill(state) + "</td>" +
       metricCells +
@@ -453,8 +515,22 @@ function renderTable(rows) {
     "</tr>";
   }).join("");
 
-  return '<div class="table-wrap"><table><colgroup>' + cols + "</colgroup>" + head +
+  return '<div class="table-wrap"><table>' + head +
     "<tbody>" + body + "</tbody></table></div>";
+}
+
+function metricColClass(key) {
+  return {
+    chg_pct_24h: "col-chg24h",
+    chg_5m: "col-chg5m",
+    chg_1h: "col-chg1h",
+    oi_chg_15m: "col-oi15m",
+    taker_buy_ratio: "col-taker",
+    top_ls_ratio: "col-lsr",
+    volume_z: "col-volz",
+    funding_rate: "col-funding",
+    quote_volume_24h: "col-qvol",
+  }[key] || "";
 }
 
 /* 爆仓簇：symbol + verdict + 最密集一带价格/距离%，附 taker 匹配小时数 */
@@ -519,9 +595,13 @@ function renderHeader(data, failed) {
   const count = isNum(data && data.count) ? data.count : rows.length;
   const active = isNum(data && data.active) ? data.active : alerts.length;
 
+  const metaParts = [
+    "更新 " + (gen ? hhmm(gen) : DASH),
+    count + " 个标的",
+    active + " 个异动",
+  ];
   $("headMeta").innerHTML =
-    "更新 " + esc(gen ? hhmm(gen) : DASH) + " · " + esc(String(count)) + " 个标的 · " +
-    esc(String(active)) + " 个异动" +
+    metaParts.map((t) => '<span>' + esc(t) + "</span>").join('<span class="sep">·</span>') +
     (failed ? '<span class="fail">刷新失败</span>' : "");
 
   const stale = $("staleBar");
